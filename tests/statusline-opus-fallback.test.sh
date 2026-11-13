@@ -305,3 +305,96 @@ assert_rc 0 "status line with an empty local state dir"
 assert_eq "0" "$(wc -c <"$ERR" | tr -d ' ')" "bytes on stderr (empty local dir)"
 assert_file_contains "$OUT" "⚒ opus implement"
 assert_file_contains "$OUT" "demo"
+
+# The worktree's `commondir` is RELATIVE (git writes `../..`): the main
+# checkout is found by resolving it against the worktree's gitdir, with no git
+# process. A subdirectory of the worktree resolves the same way.
+WT_GITDIR="$(sed -n 's/^gitdir: //p' "$WT/.git")"
+assert_eq "../.." "$(cat "$WT_GITDIR/commondir")" "the worktree's commondir is relative"
+mkdir -p "$WT/sub/dir"
+statusline_payload ".workspace.project_dir=$WT/sub/dir" ".workspace.current_dir=$WT/sub/dir" \
+  | bash "$SCRIPTS/statusline.sh" >"$OUT" 2>"$ERR"
+RC=$?
+assert_rc 0 "status line in a subdirectory of the worktree"
+assert_eq "0" "$(wc -c <"$ERR" | tr -d ' ')" "bytes on stderr (worktree subdirectory)"
+assert_file_contains "$OUT" "⑂ tandem/demo"
+assert_file_contains "$OUT" "⚒ opus implement"
+
+# --- the mtime mirror cache ----------------------------------------------------
+# The attempt's mtime comes from `.statusline-mtime.<M>` next to it (content:
+# the attempt's path; own mtime: a copy of the attempt's). A `stat` that logs
+# and delegates proves when the clock is — and is NOT — read from disk.
+clean
+REAL_STAT="$(command -v stat)"
+STATLOG="$SANDBOX/stat.log"
+printf '#!/bin/sh\nprintf "%%s\\n" "$*" >>"%s"\nexec "%s" "$@"\n' "$STATLOG" "$REAL_STAT" \
+  >"$SANDBOX/bin/stat"
+chmod +x "$SANDBOX/bin/stat"
+
+real_mtime() {
+  "$REAL_STAT" -f %m "$1" 2>/dev/null || "$REAL_STAT" -c %Y "$1" 2>/dev/null
+}
+mirrors() {
+  local n=0 m
+  for m in "$IMPL"/.statusline-mtime.*; do [ -f "$m" ] && n=$((n + 1)); done
+  printf '%s' "$n"
+}
+
+impl demo terminal IMPLEMENTATION_COMPLETE 5
+: >"$STATLOG"
+show
+assert_file_contains "$OUT" "✓ opus implement"
+# Built once, from the TEMP mirror — never a stat of the attempt itself.
+assert_file_contains "$STATLOG" ".statusline-mtime-tmp."
+assert_not_contains "$STATLOG" "$IMPL/demo.json"
+assert_eq "1" "$(mirrors)" "one mirror after the first render"
+MIRROR="$IMPL/.statusline-mtime.$(real_mtime "$IMPL/demo.json")"
+assert_file "$MIRROR"
+assert_eq "$IMPL/demo.json" "$(cat "$MIRROR")" "the mirror names the attempt"
+
+# Warm: no stat at all.
+: >"$STATLOG"
+show
+assert_file_contains "$OUT" "✓ opus implement"
+assert_eq "0" "$(wc -c <"$STATLOG" | tr -d ' ')" "stat calls with a warm mirror"
+
+# The attempt's date moved BACK (`touch -t`, as above): the mirror is invalid
+# and the 900 s window applies to the new mtime.
+age "$IMPL/demo.json" 960
+: >"$STATLOG"
+show
+assert_eq "1" "$(lines)" "attempt dated back out of its window"
+assert_not_contains "$OUT" "opus implement"
+assert_file_contains "$STATLOG" ".statusline-mtime-tmp."
+assert_eq "1" "$(mirrors)" "one mirror after the rebuild"
+assert_file "$IMPL/.statusline-mtime.$(real_mtime "$IMPL/demo.json")"
+
+# Rewritten (a newer mtime): visible again.
+impl demo terminal IMPLEMENTATION_PARTIAL 5
+show
+assert_file_contains "$OUT" "↺ opus implement"
+assert_eq "1" "$(mirrors)" "one mirror after a rewrite"
+
+# Another attempt becomes the newest: the mirror no longer matches and is
+# rebuilt for it.
+impl zulu running "" 2
+show
+assert_file_contains "$OUT" "⚒ opus implement"
+assert_file_contains "$OUT" "zulu"
+assert_eq "1" "$(mirrors)" "one mirror after the newest attempt changed"
+MIRROR="$IMPL/.statusline-mtime.$(real_mtime "$IMPL/zulu.json")"
+assert_eq "$IMPL/zulu.json" "$(cat "$MIRROR")" "the mirror follows the newest attempt"
+
+# Two mirrors (a race between sessions): no guessing — a direct stat of the
+# attempt for this refresh, no error, and the next refresh starts clean.
+printf '%s' "$IMPL/zulu.json" >"$IMPL/.statusline-mtime.1"
+assert_eq "2" "$(mirrors)" "two mirrors planted"
+: >"$STATLOG"
+show
+assert_file_contains "$OUT" "⚒ opus implement"
+assert_file_contains "$OUT" "zulu"
+assert_file_contains "$STATLOG" "$IMPL/zulu.json"
+show
+assert_file_contains "$OUT" "zulu"
+assert_eq "1" "$(mirrors)" "a single mirror again after the race"
+rm -f "$SANDBOX/bin/stat"

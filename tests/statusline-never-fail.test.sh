@@ -169,3 +169,55 @@ rmdir "$IMPL_DIR/demo.json"
 
 # Nothing is ever written to stderr: it would surface in the UI as noise.
 assert_eq "0" "$(wc -c <"$ERR" | tr -d ' ')" "bytes on stderr"
+
+# --- one jq, three isolated sources ------------------------------------------
+# The payload, the heartbeat and the attempt state are parsed by a SINGLE jq,
+# each in its own try/catch with a fixed number of fields: valid JSON of the
+# wrong shape in one source must not erase or shift the others.
+GREEN=$'\033[38;5;78m'
+YELLOW=$'\033[38;5;179m'
+printf '{"status":"running","last_sentinel":null}' >"$IMPL_DIR/demo.json"
+for bad in '[]' '{"role":[]}' '"x"' '42' '{"role":[],"status":{"a":1},"updated_at":[1]}'; do
+  printf '%s' "$bad" >"$HB_DIR/current.json"
+  printf '%s' "$PAYLOAD" | bash "$SCRIPTS/statusline.sh" >"$OUT" 2>"$ERR"
+  RC=$?
+  assert_rc 0 "heartbeat of the wrong shape: [$bad]"
+  assert_eq "0" "$(wc -c <"$ERR" | tr -d ' ')" "stderr for heartbeat [$bad]"
+  assert_file_contains "$OUT" "◈ Claude Fable 5"
+  assert_file_contains "$OUT" "ctx 42% ▓▓▓▓░░░░░░"
+  assert_file_contains "$OUT" '$1.24'
+  assert_file_contains "$OUT" "${YELLOW}⚒ opus implement"
+  assert_file_contains "$OUT" "demo"
+  assert_not_contains "$OUT" "codex"
+done
+
+# A corrupt attempt next to a valid heartbeat: the heartbeat still renders.
+NOW_S="$(date +%s)"
+printf '{"role":"review","model":"gpt-5.6-sol","status":"done","verdict":"APPROVED","updated_at":%s,"started_at":%s}' \
+  "$NOW_S" "$((NOW_S - 5))" >"$HB_DIR/current.json"
+for bad in '[]' '"x"' '{"status":["running"]}' 'not json'; do
+  printf '%s' "$bad" >"$IMPL_DIR/demo.json"
+  printf '%s' "$PAYLOAD" | bash "$SCRIPTS/statusline.sh" >"$OUT" 2>"$ERR"
+  RC=$?
+  assert_rc 0 "attempt of the wrong shape: [$bad]"
+  assert_eq "0" "$(wc -c <"$ERR" | tr -d ' ')" "stderr for attempt [$bad]"
+  assert_file_contains "$OUT" "◈ Claude Fable 5"
+  assert_file_contains "$OUT" "${GREEN}✓ codex gpt-5.6-sol"
+  assert_file_contains "$OUT" "APPROVED"
+  assert_not_contains "$OUT" "opus implement"
+done
+
+# A payload that is not JSON, with valid state on disk: exactly what it always
+# was — the placeholder line alone (without roots there is no state to find).
+printf '{"status":"running","last_sentinel":null}' >"$IMPL_DIR/demo.json"
+printf 'not json at all' | bash "$SCRIPTS/statusline.sh" >"$OUT" 2>"$ERR"
+RC=$?
+assert_rc 0 "non-JSON payload with valid state"
+assert_eq "0" "$(wc -c <"$ERR" | tr -d ' ')" "stderr for a non-JSON payload with state"
+assert_file_contains "$OUT" "◈ ?"
+assert_eq "1" "$(wc -l <"$OUT" | tr -d ' ')" "line count for a non-JSON payload"
+# A payload of the wrong shape degrades the same way, through its own catch.
+printf '[]' | bash "$SCRIPTS/statusline.sh" >"$OUT" 2>"$ERR"
+RC=$?
+assert_rc 0 "payload of the wrong shape"
+assert_file_contains "$OUT" "◈ ?"

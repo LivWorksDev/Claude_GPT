@@ -107,3 +107,44 @@ unset NO_COLOR
 # Line 1 is always exactly one line when there is no heartbeat.
 render
 assert_eq "1" "$(wc -l <"$OUT" | tr -d ' ')" "line count without a heartbeat"
+
+# --- the branch is read from .git/HEAD with builtins: the full matrix --------
+# (checkout, detached HEAD, a branch with `/` and a non-repo are covered above.)
+git -C "$REPO" checkout -q feature/auth
+
+# A subdirectory walks up to the repository's .git.
+mkdir -p "$REPO/src/deep"
+render ".workspace.current_dir=$REPO/src/deep"
+assert_rc 0 "subdirectory"
+assert_file_contains "$OUT" "deep"
+assert_file_contains "$OUT" "⑂ feature/auth"
+
+# A linked worktree: `.git` is a `gitdir:` file and HEAD is the worktree's own.
+WT="$SANDBOX/wt-line1"
+git -C "$REPO" worktree add -q -b wt/branch "$WT" >/dev/null 2>&1 || fail "git worktree add failed"
+render ".workspace.current_dir=$WT"
+assert_rc 0 "linked worktree"
+assert_file_contains "$OUT" "⑂ wt/branch"
+assert_not_contains "$OUT" "feature/auth"
+
+# …also when the `gitdir:` path is relative (resolved against the directory
+# holding the file).
+WT_GITDIR="$(sed -n 's/^gitdir: //p' "$WT/.git")"
+[ -d "$WT_GITDIR" ] || fail "cannot read the worktree's gitdir"
+printf 'gitdir: ../work/.git/worktrees/%s\n' "${WT_GITDIR##*/}" >"$WT/.git"
+render ".workspace.current_dir=$WT"
+assert_rc 0 "linked worktree, relative gitdir"
+assert_file_contains "$OUT" "⑂ wt/branch"
+
+# A HEAD pointing outside refs/heads/ is no branch, like a detached one.
+printf 'ref: refs/remotes/origin/main\n' >"$WT_GITDIR/HEAD"
+render ".workspace.current_dir=$WT"
+assert_rc 0 "HEAD outside refs/heads"
+assert_not_contains "$OUT" "⑂"
+
+# A current_dir that does not exist inside a repository has no branch (git -C
+# used to fail on it).
+render ".workspace.current_dir=$REPO/no/such/dir"
+assert_rc 0 "missing directory inside a repo"
+assert_not_contains "$OUT" "⑂"
+assert_eq "0" "$(wc -c <"$ERR" | tr -d ' ')" "stderr for a missing directory"

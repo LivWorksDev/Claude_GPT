@@ -194,8 +194,13 @@ fi
 # status line (optional integration — informational, never a FAIL)
 printf '\nstatus line:\n'
 CLAUDE_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
+# "Installed" means exactly what statusline-install.sh writes: a command
+# statusLine whose command IS this account's shim path (not merely a command
+# that mentions "tandem-statusline").
 if [ -x "$CLAUDE_DIR/tandem-statusline.sh" ] \
-  && jq -e '.statusLine.command // "" | test("tandem-statusline")' \
+  && jq -e --arg shim "$CLAUDE_DIR/tandem-statusline.sh" \
+       '(.statusLine | type) == "object"
+        and .statusLine.type == "command" and .statusLine.command == $shim' \
        "$CLAUDE_DIR/settings.json" >/dev/null 2>&1; then
   ok "installed (shim + settings.json)"
 else

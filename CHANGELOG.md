@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.39.0 — 2026-11-13
+
+- **La línea de estado deja de cargar el Mac.** Cada refresco lanzaba unos 20 procesos fuera
+  de un proyecto tandem (3 `git`, 2 `jq`, `date`, `cat`, `basename`, `dirname` y una docena de
+  subshells) y entre 93 y 169 dentro de uno con historial, porque cada intento guardado en
+  `.tandem/state/implement-claude/` costaba un `stat` y una subshell. Con `refreshInterval: 2`
+  y decenas de sesiones abiertas eran dos tercios de todos los procesos nuevos del Mac. Ahora,
+  **en reposo, cada refresco es bash + un único jq (2 procesos)**, en cualquier proyecto, con
+  la misma salida byte a byte:
+  - stdin y archivos de estado se leen con builtins; el payload, el heartbeat y el intento se
+    procesan en **un solo jq**, con cada fuente aislada en su propio `try/catch` y número fijo
+    de campos (una fuente con la forma equivocada no borra ni desplaza las demás);
+  - la rama y el checkout principal de un worktree salen de leer `.git`, `HEAD` y `commondir`,
+    sin `git`;
+  - el intento más nuevo se elige con `-nt` y su mtime sale de una **caché espejo**
+    (`.statusline-mtime.<M>`, cuyo mtime es copia del del intento): el `stat` solo se paga
+    cuando cambia un intento, y un cambio en cualquier dirección la invalida;
+  - excepciones fuera del reposo: un segundo jq si las raíces reales difieren de `$PWD`, y la
+    actividad en vivo de Codex (`tail | jq`) mientras hay un turno en marcha.
+- **El atajo `tandem-statusline.sh` ya no llama a jq en cada refresco.** Guarda la resolución
+  en `.tandem-statusline.path` junto a una copia del registro de plugins y la da por buena
+  mientras el registro sea idéntico (por contenido, sin huecos de resolución temporal); también
+  cachea los casos sin tandem (`@baked`/`@none`). Además **prefiere la entrada `scope: user`**:
+  antes tomaba la primera `tandem@*` del registro, y una instalación local antigua (p. ej.
+  0.37.0 en un proyecto) pintaba todas las sesiones de la cuenta.
+- **`refreshInterval: 15`** por defecto (antes 2), respetando el valor numérico que ya haya.
+- **`statusline-install.sh upgrade`** (y `/tandem:statusline upgrade`): regenera el atajo de
+  todas las cuentas (`~/.claude`, `~/.claude-*` y `$CLAUDE_CONFIG_DIR`) que tienen nuestra
+  línea de estado; no toca las que no la tienen, las ajenas ni las de `settings.json` corrupto.
+- **«Nuestra» línea de estado es ahora estricta** en `install`, `uninstall`, `status`,
+  `upgrade` y el doctor: `type: "command"` y el comando igual a la ruta exacta del atajo de esa
+  cuenta. Antes bastaba con contener `tandem-statusline`.
+- Medido (mínimo de 60–80 ejecuciones, PID consecutivo): sin `.tandem/` 20 → 2; sin git 16 → 2;
+  este repo con 50 intentos 93–158 → 2; atajo + script, caché caliente → 2.
+- Suite: `statusline-process-count` nuevo (procesos por PID, que en macOS falla en vez de
+  saltarse si no puede medir; jq contados con un envoltorio; render idéntico con `PATH` reducido
+  a bash + jq) y casos nuevos en `statusline-*`, `shim-runtime` y
+  `statusline-install-lifecycle`. 105 casos en verde con bash 3.2.
+
 ## 0.38.0 — 2026-10-30
 
 - **Perfiles de esfuerzo del consejo, elegidos por el usuario.** `/tandem:council` deja de

@@ -5,16 +5,28 @@
 # (a plugin's settings.json only supports `agent` and `subagentStatusLine`),
 # so this script does, with the user's consent, what the platform cannot:
 #
-#   1. writes a small SHIM to ~/.claude/tandem-statusline.sh that re-resolves
-#      the plugin's real statusline.sh on every render — first $TANDEM_STATUSLINE_SCRIPT,
-#      then the installed plugin (whose cache path changes on every update),
-#      then the path this installer ran from, and finally a minimal built-in
-#      render so the status line never dies if tandem is uninstalled;
+#   1. writes a small SHIM to ~/.claude/tandem-statusline.sh that resolves the
+#      plugin's real statusline.sh — first $TANDEM_STATUSLINE_SCRIPT, then the
+#      installed plugin (whose cache path changes on every update; user-scope
+#      registry entries first), then the path this installer ran from, and
+#      finally a minimal built-in render so the status line never dies if
+#      tandem is uninstalled. The registry resolution is CACHED by content in
+#      ~/.claude/.tandem-statusline.path, so a refresh costs no jq of its own;
 #   2. merges a `statusLine` entry pointing at the shim into ~/.claude/settings.json
 #      (atomically, with a backup, and never clobbering a status line that
-#      isn't ours unless --force).
+#      isn't ours unless --force). `refreshInterval` is 15 unless the existing
+#      entry already carries a numeric one, which is kept.
+#
+# `upgrade` regenerates the shim of EVERY account under $HOME (~/.claude and
+# ~/.claude-*, plus $CLAUDE_CONFIG_DIR when it points elsewhere) whose
+# settings.json has OUR statusLine, and never touches the others.
+#
+# "Ours" is strict: statusLine.type == "command" and statusLine.command equal
+# to the exact path of that account's shim — the only form this installer has
+# ever written.
 #
 # usage: statusline-install.sh [install|uninstall|status] [--force]
+#        statusline-install.sh upgrade
 # exit codes: 0 ok · 1 failure · 2 refused (foreign statusLine, use --force)
 #             3 missing dependency · 64 usage error
 
@@ -24,9 +36,6 @@ SCRIPT_DIR="$(CDPATH='' cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 . "$SCRIPT_DIR/_common.sh"
 
 PLUGIN_ROOT="$(CDPATH='' cd -- "$SCRIPT_DIR/.." && pwd)"
-CLAUDE_DIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
-SHIM="$CLAUDE_DIR/tandem-statusline.sh"
-SETTINGS="$CLAUDE_DIR/settings.json"
 
 ACTION="${1:-install}"
 FORCE=0
@@ -34,10 +43,23 @@ FORCE=0
 
 need_jq
 
+use_account() {
+  # use_account <config dir> — every helper below works on these globals, so
+  # `upgrade` can run the same logic once per account.
+  CLAUDE_DIR="$1"
+  SHIM="$CLAUDE_DIR/tandem-statusline.sh"
+  SETTINGS="$CLAUDE_DIR/settings.json"
+  PATH_CACHE="$CLAUDE_DIR/.tandem-statusline.path"
+}
+use_account "${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
+
 is_ours() {
-  # true when settings.json's statusLine points at our shim
+  # true when settings.json's statusLine is exactly the command we write
   [ -f "$SETTINGS" ] || return 1
-  jq -e '.statusLine.command // "" | test("tandem-statusline")' "$SETTINGS" >/dev/null 2>&1
+  jq -e --arg shim "$SHIM" \
+    '(.statusLine | type) == "object"
+     and .statusLine.type == "command" and .statusLine.command == $shim' \
+    "$SETTINGS" >/dev/null 2>&1
 }
 
 write_shim() {
@@ -51,26 +73,91 @@ write_shim() {
     cat <<'SHIM_EOF'
 set -uo pipefail
 
-resolve() {
-  if [ -n "${TANDEM_STATUSLINE_SCRIPT:-}" ] && [ -f "$TANDEM_STATUSLINE_SCRIPT" ]; then
-    printf '%s' "$TANDEM_STATUSLINE_SCRIPT"; return
-  fi
-  local reg="${CLAUDE_CONFIG_DIR:-$HOME/.claude}/plugins/installed_plugins.json" p
-  if command -v jq >/dev/null 2>&1 && [ -f "$reg" ]; then
-    while IFS= read -r p; do
-      if [ -n "$p" ] && [ -f "$p/scripts/statusline.sh" ]; then
-        printf '%s' "$p/scripts/statusline.sh"; return
-      fi
-    done <<EOF
-$(jq -r '.plugins // {} | to_entries[] | select(.key | startswith("tandem@"))
-         | .value[].installPath // empty' "$reg" 2>/dev/null)
-EOF
-  fi
-  [ -f "$BAKED" ] && { printf '%s' "$BAKED"; return; }
-  printf ''
+# Runs on EVERY refresh, so it resolves without a process of its own: the
+# registry resolution is cached in .tandem-statusline.path (first line: the
+# resolved script, `@baked` or `@none`; then a literal copy of
+# installed_plugins.json). The cache is valid only while the registry exists,
+# its text is IDENTICAL to the copy and the cached target still exists —
+# content, not mtimes, so there is no timestamp-resolution blind spot. Only a
+# changed registry pays the jq again.
+CFG="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
+REG="$CFG/plugins/installed_plugins.json"
+CACHE="$CFG/.tandem-statusline.path"
+SCRIPT=""
+
+if [ -n "${TANDEM_STATUSLINE_SCRIPT:-}" ] && [ -f "$TANDEM_STATUSLINE_SCRIPT" ]; then
+  exec bash "$TANDEM_STATUSLINE_SCRIPT"
+fi
+
+HAVE_REG=0 REG_TXT=""
+if [ -f "$REG" ]; then
+  HAVE_REG=1
+  IFS= read -r -d '' REG_TXT 2>/dev/null <"$REG" || true
+fi
+
+cache_hit() {
+  # Cache layout: line 1 the result (a script path, `@baked` or `@none`);
+  # line 2 the HIGHER-PRIORITY candidates that were missing when it was
+  # resolved (\x1f-separated; BAKED counts as one below the registry); then
+  # the registry copy. A candidate that has come back invalidates the cache,
+  # so a fallback never outlives the script it replaced.
+  local txt="" first rest missing c
+  [ "$HAVE_REG" = 1 ] || return 1
+  [ -f "$CACHE" ] || return 1
+  IFS= read -r -d '' txt 2>/dev/null <"$CACHE" || true
+  case "$txt" in *$'\n'*$'\n'*) : ;; *) return 1 ;; esac
+  first="${txt%%$'\n'*}"
+  rest="${txt#*$'\n'}"
+  missing="${rest%%$'\n'*}"
+  [ "${rest#*$'\n'}" = "$REG_TXT" ] || return 1
+  while [ -n "$missing" ]; do
+    c="${missing%%$'\x1f'*}"
+    [ -n "$c" ] && [ -f "$c" ] && return 1
+    case "$missing" in *$'\x1f'*) missing="${missing#*$'\x1f'}" ;; *) missing="" ;; esac
+  done
+  case "$first" in
+    @none) SCRIPT=""; return 0 ;;
+    @baked) [ -f "$BAKED" ] || return 1; SCRIPT="$BAKED"; return 0 ;;
+    /*) [ -f "$first" ] || return 1; SCRIPT="$first"; return 0 ;;
+  esac
+  return 1
 }
 
-SCRIPT="$(resolve)"
+resolve() {
+  # -> SCRIPT. Registry entries with scope "user" first, then the rest, in
+  # registry order: a project/local install of an older version must not
+  # paint every session of the account.
+  local p list="" first missing=""
+  SCRIPT=""
+  if [ "$HAVE_REG" = 1 ] && command -v jq >/dev/null 2>&1; then
+    list="$(exec jq -r '
+      [ .plugins // {} | to_entries[] | select(.key | startswith("tandem@"))
+        | .value | arrays | .[] | objects ] as $e
+      | (($e | map(select(.scope == "user"))) + ($e | map(select(.scope != "user"))))[]
+      | .installPath | strings' 2>/dev/null <<<"$REG_TXT")"
+    while IFS= read -r p; do
+      [ -n "$p" ] || continue
+      if [ -f "$p/scripts/statusline.sh" ]; then
+        SCRIPT="$p/scripts/statusline.sh"
+        break
+      fi
+      missing="$missing$p/scripts/statusline.sh"$'\x1f'
+    done <<EOF
+$list
+EOF
+  fi
+  if [ -n "$SCRIPT" ]; then first="$SCRIPT"
+  elif [ -f "$BAKED" ]; then SCRIPT="$BAKED"; first="@baked"
+  else first="@none"; missing="$missing$BAKED"; fi
+  if [ "$HAVE_REG" = 1 ] && command -v jq >/dev/null 2>&1; then
+    if { printf '%s\n%s\n%s' "$first" "$missing" "$REG_TXT" >"$CACHE.tmp.$$"; } 2>/dev/null; then
+      mv -f "$CACHE.tmp.$$" "$CACHE" 2>/dev/null || rm -f "$CACHE.tmp.$$" 2>/dev/null
+    fi
+  fi
+  return 0
+}
+
+cache_hit || resolve
 if [ -n "$SCRIPT" ]; then
   exec bash "$SCRIPT"
 fi
@@ -85,6 +172,8 @@ SHIM_EOF
   } >"$tmp"
   chmod +x "$tmp"
   mv -f "$tmp" "$SHIM"
+  # A new shim starts from a clean resolution.
+  rm -f "$PATH_CACHE"
 }
 
 # settings_check — validate BEFORE anything is written. write_shim used to run
@@ -97,6 +186,9 @@ settings_check() {
 }
 
 settings_set() {
+  # refreshInterval: 15, unless the existing statusLine (ours or, under
+  # --force, a foreign one) already carries a numeric interval — that one is
+  # the user's choice and is kept.
   mkdir -p "$CLAUDE_DIR"
   [ -f "$SETTINGS" ] || printf '{}\n' >"$SETTINGS"
   jq -e . "$SETTINGS" >/dev/null 2>&1 \
@@ -104,10 +196,48 @@ settings_set() {
   cp "$SETTINGS" "$SETTINGS.tandem-backup"
   local tmp
   tmp="$(mktemp "$CLAUDE_DIR/.settings.XXXXXX")"
-  jq --arg cmd "$SHIM" \
-    '.statusLine = {type: "command", command: $cmd, refreshInterval: 2}' \
+  jq --arg cmd "$SHIM" '
+    ((.statusLine | if type == "object" then .refreshInterval else null end)
+     | if type == "number" then . else 15 end) as $every
+    | .statusLine = {type: "command", command: $cmd, refreshInterval: $every}' \
     "$SETTINGS" >"$tmp"
   mv -f "$tmp" "$SETTINGS"
+}
+
+upgrade_one() {
+  # upgrade_one <config dir> — prints the account's line; returns non-zero
+  # only on a real failure.
+  use_account "$1"
+  if [ ! -f "$SETTINGS" ]; then
+    printf '  %s: sin línea de estado\n' "$CLAUDE_DIR"
+    return 0
+  fi
+  if ! jq -e . "$SETTINGS" >/dev/null 2>&1; then
+    printf '  %s: settings.json corrupto, no se toca\n' "$CLAUDE_DIR"
+    return 0
+  fi
+  if ! jq -e 'has("statusLine")' "$SETTINGS" >/dev/null 2>&1; then
+    printf '  %s: sin línea de estado\n' "$CLAUDE_DIR"
+    return 0
+  fi
+  if ! is_ours; then
+    printf '  %s: ajena, no se toca\n' "$CLAUDE_DIR"
+    return 0
+  fi
+  # A subshell OUTSIDE any condition, so `set -e` really applies inside it and
+  # one broken account cannot abort the others. The CALLER runs this function
+  # with errexit OFF and restores it only after capturing the return code:
+  # re-enabling it here would kill the whole upgrade at the `return 1` below,
+  # before the remaining accounts are reached.
+  local rc=0
+  ( set -e; write_shim; settings_set ) >/dev/null
+  rc=$?
+  if [ "$rc" -eq 0 ]; then
+    printf '  %s: actualizada\n' "$CLAUDE_DIR"
+    return 0
+  fi
+  printf '  %s: ERROR al actualizar\n' "$CLAUDE_DIR" >&2
+  return 1
 }
 
 case "$ACTION" in
@@ -142,17 +272,56 @@ case "$ACTION" in
       rm -f "$SHIM"
       printf 'tandem: shim removed: %s\n' "$SHIM"
     fi
+    rm -f "$PATH_CACHE"
     ;;
   status)
     if [ -f "$SHIM" ]; then printf '  shim:     present (%s)\n' "$SHIM"
     else printf '  shim:     not installed\n'; fi
-    if is_ours; then printf '  settings: statusLine -> tandem shim\n'
+    if is_ours; then
+      printf '  settings: statusLine -> tandem shim\n'
+      printf '  interval: %s\n' \
+        "$(jq -r '.statusLine.refreshInterval // "not set" | tostring' "$SETTINGS" 2>/dev/null)"
     elif [ -f "$SETTINGS" ] && jq -e '.statusLine' "$SETTINGS" >/dev/null 2>&1; then
       printf '  settings: statusLine present but NOT tandem'\''s\n'
     else printf '  settings: no statusLine configured\n'; fi
     printf '  source:   %s\n' "$PLUGIN_ROOT/scripts/statusline.sh"
     ;;
+  upgrade)
+    [ -z "${2:-}" ] || die "upgrade takes no options (it never replaces a foreign statusLine)" 64
+    ACCOUNTS=""
+    ERRORS=0
+    for d in "$HOME/.claude" "$HOME"/.claude-*; do
+      [ -d "$d" ] || continue
+      ACCOUNTS="$ACCOUNTS$d
+"
+    done
+    if [ -n "${CLAUDE_CONFIG_DIR:-}" ] && [ -d "$CLAUDE_CONFIG_DIR" ]; then
+      case "$CLAUDE_CONFIG_DIR" in
+        "$HOME/.claude" | "$HOME/.claude/" | "$HOME"/.claude-*) : ;;
+        *) ACCOUNTS="$ACCOUNTS$CLAUDE_CONFIG_DIR
+" ;;
+      esac
+    fi
+    printf 'tandem: status line upgrade\n'
+    while IFS= read -r d; do
+      [ -n "$d" ] || continue
+      # NOT `upgrade_one "$d" || …`: a function called as part of an `||` list
+      # runs with errexit ignored all the way down — even inside the
+      # `( set -e; … )` subshell — so a failed write_shim would still reach
+      # settings_set and report "actualizada". A plain call with errexit off
+      # in the parent keeps the subshell's own `set -e` effective.
+      set +e
+      upgrade_one "$d"
+      rc=$?
+      set -e
+      [ "$rc" -eq 0 ] || ERRORS=$((ERRORS + 1))
+    done <<EOF
+$ACCOUNTS
+EOF
+    [ "$ERRORS" -eq 0 ] || exit 1
+    ;;
   *)
-    die "usage: statusline-install.sh [install|uninstall|status] [--force]" 64
+    die "usage: statusline-install.sh [install|uninstall|status] [--force]
+       statusline-install.sh upgrade" 64
     ;;
 esac
