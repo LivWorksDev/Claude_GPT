@@ -1,6 +1,6 @@
 ---
 name: run
-description: Run the full tandem pipeline for a feature - plan with adversarial review by the Codex red-team (GPT-6 Astra by default), human gate, Opus 5 implementation by default (Codex GPT-6 Sol optional), personal verification and testing gate, independent code review by a fresh Codex reviewer, human gate, commit. With TANDEM_AUTONOMOUS=1, runs end-to-end unattended - human gates become machine-checkable policy (APPROVED verdicts + green testing gate) and the result is a committed tandem branch plus a final report. Use for any non-trivial feature when the user wants the complete adversarial workflow. NOT for trivial changes and NOT for partial phases (invoke tandem:plan / tandem:implement / tandem:review directly instead).
+description: Run the full tandem pipeline for a feature - plan with adversarial review by the Codex red-team (GPT-6.2 Astra by default), human gate, Opus 5 implementation by default (Codex GPT-6.2 Sol optional), personal verification and testing gate, independent code review by a fresh Codex reviewer, human gate, commit. With TANDEM_AUTONOMOUS=1, runs end-to-end unattended - human gates become machine-checkable policy (APPROVED verdicts + green testing gate) and the result is a committed tandem branch plus a final report. Use for any non-trivial feature when the user wants the complete adversarial workflow. NOT for trivial changes and NOT for partial phases (invoke tandem:plan / tandem:implement / tandem:review directly instead).
 argument-hint: "[feature description]"
 ---
 

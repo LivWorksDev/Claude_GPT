@@ -38,12 +38,12 @@ check_seat() {
   [ ! -s "$SANDBOX/seat.err" ] || fail "seat $seat wrote to stderr: $(cat "$SANDBOX/seat.err")"
 }
 
-check_seat review gpt-6-astra
-check_seat implement gpt-6-sol
-check_seat image gpt-6-sol
-check_seat council gpt-6-astra
-check_seat ultra-judge gpt-6-astra
-check_seat ultra-worker gpt-6-sol
+check_seat review gpt-6.2-astra
+check_seat implement gpt-6.2-sol
+check_seat image gpt-6.2-sol
+check_seat council gpt-6.2-astra
+check_seat ultra-judge gpt-6.2-astra
+check_seat ultra-worker gpt-6.2-sol
 check_seat ultra-scout gpt-6-luna
 
 check_unknown() {
@@ -159,8 +159,8 @@ check_role() {
   assert_eq "$(seat_model "$seat")" "$got" "resolve_role $role follows the $seat seat"
 }
 
-check_role review review gpt-6-astra
-check_role ask review gpt-6-astra
-check_role implement implement gpt-6-sol
-check_role image image gpt-6-sol
-check_role council council gpt-6-astra
+check_role review review gpt-6.2-astra
+check_role ask review gpt-6.2-astra
+check_role implement implement gpt-6.2-sol
+check_role image image gpt-6.2-sol
+check_role council council gpt-6.2-astra

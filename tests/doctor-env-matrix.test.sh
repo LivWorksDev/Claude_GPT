@@ -39,7 +39,7 @@ assert_file_contains "$OUT" "tandem doctor: problems found"
 doctor TANDEM_IMPLEMENTER=sol
 assert_rc 0 "implementer sol"
 assert_file_contains "$OUT" "implementer: sol — Codex CLI transport"
-assert_file_contains "$OUT" "implement:   model=gpt-6-sol effort=high sandbox=workspace-write (pinned)"
+assert_file_contains "$OUT" "implement:   model=gpt-6.2-sol effort=high sandbox=workspace-write (pinned)"
 
 doctor TANDEM_IMPLEMENTER=sol TANDEM_CRITICAL=1
 assert_rc 0 "implementer sol, critical"
@@ -342,10 +342,10 @@ assert_file_contains "$OUT" "FAIL  jq not found"
 
 # --- the ultra tier policy and the image role are reported -------------------
 doctor -u TANDEM_IMPLEMENTER
-assert_file_contains "$OUT" "review/ask:  model=gpt-6-astra effort=xhigh sandbox=read-only (pinned)"
-assert_file_contains "$OUT" "council:     model=gpt-6-astra effort=per profile (exploratorio=high estandar=xhigh critico=max) sandbox=read-only (pinned) · claude seat=claude-fable-5-1/high,xhigh,max (agents/council-fable{-high,-xhigh,}.md)"
+assert_file_contains "$OUT" "review/ask:  model=gpt-6.2-astra effort=xhigh sandbox=read-only (pinned)"
+assert_file_contains "$OUT" "council:     model=gpt-6.2-astra effort=per profile (exploratorio=high estandar=xhigh critico=max) sandbox=read-only (pinned) · claude seat=claude-fable-5-1/high,xhigh,max (agents/council-fable{-high,-xhigh,}.md)"
 assert_not_contains "$OUT" "TANDEM_COUNCIL_EFFORT="
-assert_file_contains "$OUT" "image:       model=gpt-6-sol effort=high sandbox=workspace-write (pinned)"
+assert_file_contains "$OUT" "image:       model=gpt-6.2-sol effort=high sandbox=workspace-write (pinned)"
 
 # The council's Codex seat follows its OWN overrides — never TANDEM_REVIEW_*.
 doctor -u TANDEM_IMPLEMENTER TANDEM_COUNCIL_MODEL=custom-council TANDEM_COUNCIL_EFFORT=ultra \
@@ -368,7 +368,7 @@ assert_file_contains "$OUT" "· claude seat=claude-test-9-9/?,?,high (agents/cou
 rm -f "$PLUGIN_COPY/agents/council-fable.md"
 run env -u TANDEM_IMPLEMENTER bash "$PLUGIN_COPY/scripts/codex-doctor.sh"
 assert_file_contains "$OUT" "· claude seat=?/?,?,? (agents/council-fable{-high,-xhigh,}.md)"
-assert_file_contains "$OUT" "judge=gpt-6-astra/xhigh worker=gpt-6-sol/high scout=gpt-6-luna/high"
+assert_file_contains "$OUT" "judge=gpt-6.2-astra/xhigh worker=gpt-6.2-sol/high scout=gpt-6-luna/high"
 assert_file_contains "$OUT" "concurrency=4"
 assert_file_contains "$OUT" "slot_timeout=1800s"
 

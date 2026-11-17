@@ -1,6 +1,6 @@
 ---
 name: review
-description: Independent code review by a FRESH Codex reviewer thread (GPT-6 Astra by default, read-only) that has no memory of the plan debate or the implementation. Pipeline mode reviews the uncommitted diff after tandem:implement and before committing, with a human gate and a commit; range mode (a label plus --range A..B) reviews an ALREADY-COMMITTED range out of the pipeline and produces only a verdict and findings, never a commit. NOT for reviewing plans (use tandem:plan).
+description: Independent code review by a FRESH Codex reviewer thread (GPT-6.2 Astra by default, read-only) that has no memory of the plan debate or the implementation. Pipeline mode reviews the uncommitted diff after tandem:implement and before committing, with a human gate and a commit; range mode (a label plus --range A..B) reviews an ALREADY-COMMITTED range out of the pipeline and produces only a verdict and findings, never a commit. NOT for reviewing plans (use tandem:plan).
 argument-hint: "[slug of the implemented plan] | [<label> --range A..B]"
 ---
 

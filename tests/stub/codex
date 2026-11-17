@@ -49,7 +49,7 @@
 #   CODEX_STUB_MODELS_JSON  file printed verbatim by `codex debug models`;
 #                           unset → the stub's own catalog in the REAL shape
 #                           {"models":[{"slug":…,"supported_reasoning_levels":
-#                           [{"effort":…}]}]}: gpt-6-astra and gpt-6-sol
+#                           [{"effort":…}]}]}: gpt-6.2-astra and gpt-6.2-sol
 #                           low…ultra, gpt-6-luna low…max. Like every debug
 #                           call it never advances the exec counter
 #   CODEX_STUB_HB_FILE      heartbeat snapshotted during the RUNNING phase
@@ -201,9 +201,9 @@ if [ "${1:-}" = "debug" ] && [ "${2:-}" = "models" ]; then
     printf ']'
   }
   printf '{"models":['
-  printf '{"slug":"gpt-6-astra","display_name":"GPT-6 Astra","supported_reasoning_levels":%s},' \
+  printf '{"slug":"gpt-6.2-astra","display_name":"GPT-6.2 Astra","supported_reasoning_levels":%s},' \
     "$(stub_levels low medium high xhigh max ultra)"
-  printf '{"slug":"gpt-6-sol","display_name":"GPT-6 Sol","supported_reasoning_levels":%s},' \
+  printf '{"slug":"gpt-6.2-sol","display_name":"GPT-6.2 Sol","supported_reasoning_levels":%s},' \
     "$(stub_levels low medium high xhigh max ultra)"
   printf '{"slug":"gpt-6-luna","display_name":"GPT-6 Luna","supported_reasoning_levels":%s}' \
     "$(stub_levels low medium high xhigh max)"

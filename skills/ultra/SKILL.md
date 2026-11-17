@@ -25,8 +25,8 @@ Where a native ultracode workflow would seat a Claude model, seat Codex instead:
 
 | Seat purpose | Tier | Model (default) | Effort |
 | --- | --- | --- | --- |
-| Frontier judge: arbitration, adversarial verify, final synthesis | `judge` | `gpt-6-astra` | `xhigh` |
-| Standard analysis: per-dimension review, deep reads, design attempts | `worker` | `gpt-6-sol` | `high` |
+| Frontier judge: arbitration, adversarial verify, final synthesis | `judge` | `gpt-6.2-astra` | `xhigh` |
+| Standard analysis: per-dimension review, deep reads, design attempts | `worker` | `gpt-6.2-sol` | `high` |
 | Mechanical sweeps: triage, inventories, pattern hunts | `scout` | `gpt-6-luna` | `high` |
 
 Env overrides: `TANDEM_ULTRA_{JUDGE,WORKER,SCOUT}_MODEL` / `_EFFORT`. The sandbox is `read-only` for every tier and is NOT overridable: seats reason and report, they never write. Implementation always goes through the tandem pipeline.

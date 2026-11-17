@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.40.0 — 2026-11-17
+
+- **Política de modelos Codex 6.2.** Astra y Sol pasan por defecto a la generación 6.2:
+  - el asiento adversarial read-only (red-team del plan, code review y `ask`), el asiento
+    Codex del consejo y el juez de ultra → `gpt-6.2-astra` (antes `gpt-6-astra`);
+  - el implementador Codex (`TANDEM_IMPLEMENTER=sol`), la generación de imágenes y el worker
+    de ultra → `gpt-6.2-sol` (antes `gpt-6-sol`);
+  - el scout de ultra sigue en `gpt-6-luna`: el catálogo de la CLI no trae una Luna 6.2.
+
+  Efforts y sandboxes sin cambios. Los overrides `TANDEM_*_MODEL` siguen ganando, y con ellos
+  los modelos 6 siguen siendo utilizables.
+- **Hace falta una Codex CLI reciente.** Verificado el 2026-11-17 con login de cuenta ChatGPT:
+  con la CLI 0.169.0 `gpt-6.2-astra` y `gpt-6.2-sol` responden; con la 0.157.1 fallan con
+  `model_not_found` («The 'gpt-6.2-astra' model is not supported when using Codex with a
+  ChatGPT account»). No se han probado versiones intermedias, así que no se fija un mínimo
+  exacto y el doctor no comprueba la versión de Codex. `doctor --smoke`, que gasta un turno
+  real por modelo, es la comprobación que lo descubre antes de un run.
+- **Una edición de `scripts/_models.sh`**, como dejó preparado 0.35.0: ningún otro script
+  cambia de comportamiento. Lo demás es texto que nombraba la generación: la tabla espejo de
+  `codex-swarm.sh`, las descripciones de las skills, la tabla de tiers de `ultra`, el README,
+  ARCHITECTURE y los manifiestos.
+- Tests: 21 casos de argv y de política pasan a los literales nuevos sin tocar ninguna
+  aserción, y el catálogo del stub (`codex debug models`) lista los modelos 6.2. Los casos
+  del consejo que siembran a mano un run pasado (`council-ledger`, `council-report` y su
+  `metadatos.expected.md`) conservan `gpt-6-astra`: es el modelo de aquel run, no el default.
+  105 casos en verde con bash 3.2.
+
 ## 0.39.0 — 2026-11-13
 
 - **La línea de estado deja de cargar el Mac.** Cada refresco lanzaba unos 20 procesos fuera
