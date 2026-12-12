@@ -24,7 +24,7 @@ check() {
   assert_file_contains "$(stub_stdin "$N")" "fully rendered seat prompt"
 }
 
-check judge  s-judge  gpt-6.2-astra xhigh
+check judge  s-judge  gpt-6.3-astra xhigh
 check worker s-worker gpt-6.2-sol   high
 check scout  s-scout  gpt-6-luna    high
 

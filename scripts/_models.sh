@@ -40,13 +40,15 @@
 # workhorse (the Codex implementer, image generation, the ultra worker) get Sol;
 # the mechanical sweeps (the ultra scout) get the fast, cheap one.
 #
-# Astra and Sol are on the 6.2 generation; the scout stays on gpt-6-luna because
-# the CLI's catalog carries no 6.2 Luna. Verified on 2026-11-17 with a ChatGPT
-# account: both 6.2 models answer on Codex CLI 0.169.0 and fail on 0.157.1
-# (`model_not_found`); nothing in between was tried, so no minimum is pinned.
+# Astra is on the 6.3 generation and Sol on 6.2: the CLI's catalog carries no
+# 6.3 Sol, and no Luna after gpt-6-luna, so those two seats stay where they were.
+# Verified with a ChatGPT account. 2026-12-12: gpt-6.3-astra is in the catalog of
+# Codex CLI 0.177.3 and answers there; the catalog of 0.174.0 does not carry it.
+# 2026-11-17: gpt-6.2-sol answers on 0.169.0 and fails on 0.157.1
+# (`model_not_found`). Nothing in between was tried, so no minimum is pinned.
 tandem_default_model() {
   case "${1:-}" in
-    review | council | ultra-judge) printf '%s' 'gpt-6.2-astra' ;;
+    review | council | ultra-judge) printf '%s' 'gpt-6.3-astra' ;;
     implement | image | ultra-worker) printf '%s' 'gpt-6.2-sol' ;;
     ultra-scout) printf '%s' 'gpt-6-luna' ;;
     *) return 1 ;;

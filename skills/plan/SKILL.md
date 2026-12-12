@@ -1,6 +1,6 @@
 ---
 name: plan
-description: Interview the user, write an implementation plan, then have the Codex red-team — GPT-6.2 Astra by default, read-only, persistent thread — adversarially review it until APPROVED or the round cap. Use at the start of any non-trivial feature, refactor or migration. NOT for trivial edits (a few lines, docs, config tweaks), NOT for reviewing existing code (use tandem:review) and NOT for quick second opinions (use tandem:ask).
+description: Interview the user, write an implementation plan, then have the Codex red-team — GPT-6.3 Astra by default, read-only, persistent thread — adversarially review it until APPROVED or the round cap. Use at the start of any non-trivial feature, refactor or migration. NOT for trivial edits (a few lines, docs, config tweaks), NOT for reviewing existing code (use tandem:review) and NOT for quick second opinions (use tandem:ask).
 argument-hint: "[feature description]"
 ---
 

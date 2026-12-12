@@ -83,7 +83,7 @@ reset_stub
 doctor_smoke -u TANDEM_IMPLEMENTER
 assert_rc 0 "smoke, default policy"
 assert_file_contains "$OUT" "about to spend 3 REAL codex turns"
-assert_file_contains "$OUT" "ok    model gpt-6.2-astra answers"
+assert_file_contains "$OUT" "ok    model gpt-6.3-astra answers"
 assert_file_contains "$OUT" "ok    model gpt-6.2-sol answers"
 assert_file_contains "$OUT" "ok    model gpt-6-luna answers"
 assert_eq "3" "$(turns)" "one turn per unique model (five roles, three models)"
@@ -96,7 +96,7 @@ CD1="$(tok_after 1 --cd)"
 assert_temp_root "$CD1"
 assert_eq "1" "$(tok_count 1 --cd)" "exactly one --cd (the CLI rejects two)"
 TMPROOT="$(dirname "$CD1")"
-assert_argv 1 "exec${US}--skip-git-repo-check${US}--color${US}never${US}--model${US}gpt-6.2-astra${US}--sandbox${US}read-only${US}$(pins_of "$CD1")${US}-c${US}web_search=disabled${US}--ephemeral${US}--output-last-message${US}${TMPROOT}/reply.txt${US}-"
+assert_argv 1 "exec${US}--skip-git-repo-check${US}--color${US}never${US}--model${US}gpt-6.3-astra${US}--sandbox${US}read-only${US}$(pins_of "$CD1")${US}-c${US}web_search=disabled${US}--ephemeral${US}--output-last-message${US}${TMPROOT}/reply.txt${US}-"
 assert_argv 2 "exec${US}--skip-git-repo-check${US}--color${US}never${US}--model${US}gpt-6.2-sol${US}--sandbox${US}read-only${US}$(pins_of "$CD1")${US}-c${US}web_search=disabled${US}--ephemeral${US}--output-last-message${US}${TMPROOT}/reply.txt${US}-"
 assert_argv 3 "exec${US}--skip-git-repo-check${US}--color${US}never${US}--model${US}gpt-6-luna${US}--sandbox${US}read-only${US}$(pins_of "$CD1")${US}-c${US}web_search=disabled${US}--ephemeral${US}--output-last-message${US}${TMPROOT}/reply.txt${US}-"
 
@@ -123,7 +123,7 @@ doctor_smoke -u TANDEM_IMPLEMENTER TANDEM_IMAGE_MODEL=custom-image
 assert_rc 0 "smoke with four distinct models"
 assert_file_contains "$OUT" "about to spend 4 REAL codex turns"
 assert_eq "4" "$(turns)" "four unique models"
-assert_eq "gpt-6.2-astra" "$(tok_after 1 --model)" "model of turn 1"
+assert_eq "gpt-6.3-astra" "$(tok_after 1 --model)" "model of turn 1"
 assert_eq "custom-image" "$(tok_after 2 --model)" "model of turn 2"
 assert_eq "gpt-6.2-sol" "$(tok_after 3 --model)" "model of turn 3"
 assert_eq "gpt-6-luna" "$(tok_after 4 --model)" "model of turn 4"
@@ -169,9 +169,9 @@ assert_temp_root "$(tok_after 1 --cd)"
 
 # --- 6. a model the API does not know: named, actionable, and not the end ----
 reset_stub
-doctor_smoke -u TANDEM_IMPLEMENTER CODEX_STUB_FAIL_MODEL=gpt-6.2-astra CODEX_STUB_FAIL_KIND=model
+doctor_smoke -u TANDEM_IMPLEMENTER CODEX_STUB_FAIL_MODEL=gpt-6.3-astra CODEX_STUB_FAIL_KIND=model
 assert_rc 1 "smoke with an unavailable model"
-assert_file_contains "$OUT" "FAIL  model gpt-6.2-astra is not available"
+assert_file_contains "$OUT" "FAIL  model gpt-6.3-astra is not available"
 assert_file_contains "$OUT" "the CLI/API rejected the model NAME itself"
 assert_file_contains "$OUT" "action: point the matching TANDEM_*_MODEL override"
 # Continuation is an assertion, not a courtesy.
@@ -182,10 +182,10 @@ assert_file_contains "$OUT" "tandem doctor: problems found"
 
 # --- 7. an auth failure that MENTIONS the model is not a deprecation ---------
 reset_stub
-doctor_smoke -u TANDEM_IMPLEMENTER CODEX_STUB_FAIL_MODEL=gpt-6.2-astra CODEX_STUB_FAIL_KIND=other
+doctor_smoke -u TANDEM_IMPLEMENTER CODEX_STUB_FAIL_MODEL=gpt-6.3-astra CODEX_STUB_FAIL_KIND=other
 assert_rc 1 "smoke with an auth failure"
-assert_file_contains "$OUT" "FAIL  model gpt-6.2-astra: the turn failed (exit 7) — NOT a model-availability failure"
-assert_not_contains "$OUT" "gpt-6.2-astra is not available"
+assert_file_contains "$OUT" "FAIL  model gpt-6.3-astra: the turn failed (exit 7) — NOT a model-availability failure"
+assert_not_contains "$OUT" "gpt-6.3-astra is not available"
 # The stderr the classification was based on is shown, never swallowed.
 assert_file_contains "$OUT" "stderr: Error: 401 Unauthorized"
 assert_eq "3" "$(turns)" "the later models still ran after an auth failure"
@@ -194,10 +194,10 @@ assert_file_contains "$OUT" "ok    model gpt-6-luna answers"
 
 # --- 8. a hung model is cut by the watchdog, alone ---------------------------
 reset_stub
-doctor_smoke -u TANDEM_IMPLEMENTER CODEX_STUB_HANG_MODEL=gpt-6.2-astra \
+doctor_smoke -u TANDEM_IMPLEMENTER CODEX_STUB_HANG_MODEL=gpt-6.3-astra \
   TANDEM_DOCTOR_SMOKE_TIMEOUT_SECONDS=2
 assert_rc 1 "smoke with a hung model"
-assert_file_contains "$OUT" "FAIL  model gpt-6.2-astra: no reply within 2s"
+assert_file_contains "$OUT" "FAIL  model gpt-6.3-astra: no reply within 2s"
 assert_file_contains "$OUT" "NOT a model-availability failure"
 # The FAIL line is the whole report: bash's own "Terminated: 15 <command line>"
 # job notice must not be dumped into the middle of a diagnosis.
@@ -250,7 +250,7 @@ assert_eq "0" "$(turns)" "no turn on an unproven capability"
 # finish that half instead of killing it the moment the leader is gone.
 reset_stub
 RES_PIDFILE="$SANDBOX/resistant.pid"
-doctor_smoke -u TANDEM_IMPLEMENTER CODEX_STUB_HANG_MODEL=gpt-6.2-astra \
+doctor_smoke -u TANDEM_IMPLEMENTER CODEX_STUB_HANG_MODEL=gpt-6.3-astra \
   CODEX_STUB_HANG_RESISTANT=1 CODEX_STUB_HANG_PIDFILE="$RES_PIDFILE" \
   TANDEM_DOCTOR_SMOKE_TIMEOUT_SECONDS=2
 assert_rc 1 "smoke with a TERM-resistant hung model"
@@ -272,7 +272,7 @@ assert_eq "3" "$(turns)" "the later models still ran after the resistant hang"
 # liveness, never gated on the leader's.
 reset_stub
 RES_PIDFILE_2="$SANDBOX/resistant-int.pid"
-env -u TANDEM_IMPLEMENTER CODEX_STUB_HANG_MODEL=gpt-6.2-astra \
+env -u TANDEM_IMPLEMENTER CODEX_STUB_HANG_MODEL=gpt-6.3-astra \
   CODEX_STUB_HANG_RESISTANT=1 CODEX_STUB_HANG_PIDFILE="$RES_PIDFILE_2" \
   TANDEM_DOCTOR_SMOKE_TIMEOUT_SECONDS=2 \
   bash "$SCRIPTS/codex-doctor.sh" --smoke >"$OUT" 2>"$ERR" &

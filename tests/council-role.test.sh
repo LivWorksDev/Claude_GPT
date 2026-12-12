@@ -35,14 +35,14 @@ sha_of() { shasum -a 256 <"$1" | cut -d' ' -f1; }
 run bash "$SCRIPTS/codex-start.sh" council c-start "$SANDBOX/p.tpl"
 assert_rc 0 "council start"
 KEY="$(tkey c-start)"
-assert_argv 1 "exec${US}--json${US}--skip-git-repo-check${US}--color${US}never${US}--model${US}gpt-6.2-astra${US}--sandbox${US}read-only${US}-c${US}model_reasoning_effort=max${US}$(pins_ro)${US}--output-last-message${US}$SD/$KEY.t1.reply.txt${US}-"
+assert_argv 1 "exec${US}--json${US}--skip-git-repo-check${US}--color${US}never${US}--model${US}gpt-6.3-astra${US}--sandbox${US}read-only${US}-c${US}model_reasoning_effort=max${US}$(pins_ro)${US}--output-last-message${US}$SD/$KEY.t1.reply.txt${US}-"
 assert_not_contains "$CODEX_STUB_LOG.argv.1" "web_search"
-assert_file_contains "$ERR" "role=council model=gpt-6.2-astra effort=max sandbox=read-only target=c-start"
-assert_json "$SD/$KEY.t1.meta.json" '. == {role:"council", model:"gpt-6.2-astra", effort:"max", sandbox:"read-only"}'
+assert_file_contains "$ERR" "role=council model=gpt-6.3-astra effort=max sandbox=read-only target=c-start"
+assert_json "$SD/$KEY.t1.meta.json" '. == {role:"council", model:"gpt-6.3-astra", effort:"max", sandbox:"read-only"}'
 
 run bash "$SCRIPTS/codex-resume.sh" council c-start "$SANDBOX/p.tpl"
 assert_rc 0 "council resume"
-assert_argv 2 "exec${US}--json${US}--skip-git-repo-check${US}--color${US}never${US}--model${US}gpt-6.2-astra${US}--sandbox${US}read-only${US}-c${US}model_reasoning_effort=max${US}$(pins_ro)${US}--output-last-message${US}$SD/$KEY.t2.reply.txt${US}resume${US}thr_stub_1${US}-"
+assert_argv 2 "exec${US}--json${US}--skip-git-repo-check${US}--color${US}never${US}--model${US}gpt-6.3-astra${US}--sandbox${US}read-only${US}-c${US}model_reasoning_effort=max${US}$(pins_ro)${US}--output-last-message${US}$SD/$KEY.t2.reply.txt${US}resume${US}thr_stub_1${US}-"
 assert_not_contains "$CODEX_STUB_LOG.argv.2" "web_search"
 
 # TANDEM_WEB_SEARCH=off closes the read-only seat's search, in its pin
@@ -52,11 +52,11 @@ assert_not_contains "$CODEX_STUB_LOG.argv.2" "web_search"
 run env TANDEM_WEB_SEARCH=off TANDEM_REVIEW_MODEL=review-only TANDEM_REVIEW_EFFORT=low \
   bash "$SCRIPTS/codex-start.sh" council c-web-off "$SANDBOX/p.tpl"
 assert_rc 0 "council start, web search off, TANDEM_REVIEW_* exported"
-assert_argv 3 "exec${US}--json${US}--skip-git-repo-check${US}--color${US}never${US}--model${US}gpt-6.2-astra${US}--sandbox${US}read-only${US}-c${US}model_reasoning_effort=max${US}$(pins_ro)${US}-c${US}web_search=disabled${US}--output-last-message${US}$SD/$(tkey c-web-off).t1.reply.txt${US}-"
+assert_argv 3 "exec${US}--json${US}--skip-git-repo-check${US}--color${US}never${US}--model${US}gpt-6.3-astra${US}--sandbox${US}read-only${US}-c${US}model_reasoning_effort=max${US}$(pins_ro)${US}-c${US}web_search=disabled${US}--output-last-message${US}$SD/$(tkey c-web-off).t1.reply.txt${US}-"
 run env TANDEM_WEB_SEARCH=off TANDEM_REVIEW_MODEL=review-only TANDEM_REVIEW_EFFORT=low \
   bash "$SCRIPTS/codex-resume.sh" council c-web-off "$SANDBOX/p.tpl"
 assert_rc 0 "council resume, web search off, TANDEM_REVIEW_* exported"
-assert_argv 4 "exec${US}--json${US}--skip-git-repo-check${US}--color${US}never${US}--model${US}gpt-6.2-astra${US}--sandbox${US}read-only${US}-c${US}model_reasoning_effort=max${US}$(pins_ro)${US}-c${US}web_search=disabled${US}--output-last-message${US}$SD/$(tkey c-web-off).t2.reply.txt${US}resume${US}thr_stub_1${US}-"
+assert_argv 4 "exec${US}--json${US}--skip-git-repo-check${US}--color${US}never${US}--model${US}gpt-6.3-astra${US}--sandbox${US}read-only${US}-c${US}model_reasoning_effort=max${US}$(pins_ro)${US}-c${US}web_search=disabled${US}--output-last-message${US}$SD/$(tkey c-web-off).t2.reply.txt${US}resume${US}thr_stub_1${US}-"
 
 # Its own variables win, on start AND resume.
 run env TANDEM_COUNCIL_MODEL=custom-council TANDEM_COUNCIL_EFFORT=ultra \

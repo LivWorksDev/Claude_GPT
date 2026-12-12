@@ -7,7 +7,7 @@ flowchart TD
     U[Usuario] --> F[Claude Code + Fable 5<br/>orquestador, árbitro, contexto]
 
     F -->|tandem:plan| P[Entrevista 1 pregunta/vez<br/>docs/plans/slug.plan.md]
-    P --> S1[Codex · GPT-6.2 Astra · xhigh<br/>hilo A persistente · read-only<br/>red-team del plan]
+    P --> S1[Codex · GPT-6.3 Astra · xhigh<br/>hilo A persistente · read-only<br/>red-team del plan]
     S1 -->|VERDICT: REVISE<br/>disposiciones finding a finding| P
     S1 -->|VERDICT: APPROVED<br/>o cap 5 rondas| H1{Gate humano:<br/>¿aprobar plan?}
 
@@ -18,7 +18,7 @@ flowchart TD
     O --> V[Fable: lee el diff COMPLETO<br/>fidelidad al plan · fixes directos<br/>testing gate bloqueante]
     B --> V
 
-    V -->|tandem:review| S2[Codex · GPT-6.2 Astra · xhigh<br/>hilo C NUEVO · read-only<br/>sin contexto del debate]
+    V -->|tandem:review| S2[Codex · GPT-6.3 Astra · xhigh<br/>hilo C NUEVO · read-only<br/>sin contexto del debate]
     S2 -->|VERDICT: REQUEST_CHANGES<br/>cap 3 rondas| V
     S2 -->|VERDICT: APPROVED| H2{Gate humano:<br/>¿aprobar diff?}
 
@@ -192,7 +192,7 @@ No se registra en el plugin todavía para no arrancar un proceso codex en cada s
 
 ## Consejo (`/tandem:council`)
 
-El pipeline ataca planes y diffs; el consejo valora una idea y optimiza el procedimiento para alcanzar un objetivo. Tres modelos frontera de dos familias: la **sesión** (Opus 5.5) entrevista, fija el brief, compite con su propia propuesta, modera y sintetiza; **Fable 5.1** (subagente Claude persistente) y **GPT-6.2 Astra** (hilo Codex persistente), de solo lectura, proponen a ciegas, se contrainterrogan y revisan la síntesis ronda a ronda. Los tres corren a UN nivel de esfuerzo, el del **perfil** que elige el usuario: `exploratorio` (high), `estandar` (xhigh) o `critico` (max). La skill (`skills/council/SKILL.md`) es el protocolo; `scripts/council.sh` es la parte que ningún modelo hace por sí solo.
+El pipeline ataca planes y diffs; el consejo valora una idea y optimiza el procedimiento para alcanzar un objetivo. Tres modelos frontera de dos familias: la **sesión** (Opus 5.5) entrevista, fija el brief, compite con su propia propuesta, modera y sintetiza; **Fable 5.1** (subagente Claude persistente) y **GPT-6.3 Astra** (hilo Codex persistente), de solo lectura, proponen a ciegas, se contrainterrogan y revisan la síntesis ronda a ronda. Los tres corren a UN nivel de esfuerzo, el del **perfil** que elige el usuario: `exploratorio` (high), `estandar` (xhigh) o `critico` (max). La skill (`skills/council/SKILL.md`) es el protocolo; `scripts/council.sh` es la parte que ningún modelo hace por sí solo.
 
 ```
 preflight (0 turnos, perfiles viables) → init (letras al azar) → entrevista

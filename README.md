@@ -1,6 +1,6 @@
 # tandem — Fable orquesta, Opus implementa, Codex ataca
 
-Plugin de Claude Code que convierte a **Claude (Fable 5)** en orquestador y árbitro, a **Claude Opus 5** en implementador por defecto y a **OpenAI Codex** (GPT-6.2 Astra por defecto) en red-team y revisor adversarial independiente, todo desde una sesión normal de Claude Code:
+Plugin de Claude Code que convierte a **Claude (Fable 5)** en orquestador y árbitro, a **Claude Opus 5** en implementador por defecto y a **OpenAI Codex** (GPT-6.3 Astra por defecto) en red-team y revisor adversarial independiente, todo desde una sesión normal de Claude Code:
 
 ```
 Fable planifica → Codex ataca el plan (read-only, hilo persistente)
@@ -17,7 +17,7 @@ Fable planifica → Codex ataca el plan (read-only, hilo persistente)
 
 Requisitos: [Codex CLI](https://github.com/openai/codex) con login activo (`npm install -g @openai/codex@latest && codex login`), `jq`, `git`.
 
-Los modelos Codex por defecto (`gpt-6.2-astra` y `gpt-6.2-sol`) piden una CLI reciente. Verificado el 2026-11-17 con login de cuenta ChatGPT: con Codex CLI 0.169.0 responden los dos; con la 0.157.1 fallan con `model_not_found` («The 'gpt-6.2-astra' model is not supported when using Codex with a ChatGPT account»). No se han probado versiones intermedias, así que no hay un mínimo exacto y el doctor no comprueba ninguno. Si no puedes actualizar la CLI, los overrides siguen mandando: `TANDEM_REVIEW_MODEL`, `TANDEM_COUNCIL_MODEL` y `TANDEM_ULTRA_JUDGE_MODEL` a `gpt-6-astra`, y `TANDEM_IMPLEMENT_MODEL`, `TANDEM_IMAGE_MODEL` y `TANDEM_ULTRA_WORKER_MODEL` a `gpt-6-sol`, devuelven los defaults de 0.35–0.39.
+Los modelos Codex por defecto (`gpt-6.3-astra` y `gpt-6.2-sol`) piden una CLI reciente. Verificado con login de cuenta ChatGPT. El 2026-12-12: `gpt-6.3-astra` está en el catálogo de Codex CLI 0.177.3 y responde; el catálogo de la 0.174.0 no lo trae. El 2026-11-17: `gpt-6.2-sol` responde con la 0.169.0 y falla con la 0.157.1 con `model_not_found` («The 'gpt-6.2-sol' model is not supported when using Codex with a ChatGPT account»). No se han probado versiones intermedias, así que no hay un mínimo exacto y el doctor no comprueba ninguno. Si no puedes actualizar la CLI, los overrides siguen mandando: `TANDEM_REVIEW_MODEL`, `TANDEM_COUNCIL_MODEL` y `TANDEM_ULTRA_JUDGE_MODEL` a `gpt-6.2-astra` devuelven el default de 0.40; esos tres a `gpt-6-astra`, y `TANDEM_IMPLEMENT_MODEL`, `TANDEM_IMAGE_MODEL` y `TANDEM_ULTRA_WORKER_MODEL` a `gpt-6-sol`, los de 0.35–0.39.
 
 **Como plugin (recomendado):**
 
@@ -46,7 +46,7 @@ Verifica el toolchain con `/tandem:doctor`. Ese diagnóstico es gratis (no gasta
 | `/tandem:ask` | Segunda opinión de Codex sobre cualquier tema, con follow-ups en el mismo hilo |
 | `/tandem:image` | Genera assets de imagen con la herramienta nativa de Codex (gpt-image-2), con transparencia por chroma-key para sprites |
 | `/tandem:ultra` | Enjambres multi-agente estilo ultracode dirigidos por Fable, con todos los asientos en Codex (read-only) |
-| `/tandem:council` | Consejo adversarial de tres modelos frontera para valorar una idea y optimizar la estrategia hacia un objetivo: la sesión (Opus 5.5) lidera y sintetiza, Fable 5.1 y GPT-6.2 Astra (solo lectura) proponen a ciegas, se contrainterrogan y revisan hasta consenso o tope, los tres al nivel del perfil de esfuerzo que eliges (exploratorio = high, estándar = xhigh, crítico = max); informe + transcripción en `docs/council/` |
+| `/tandem:council` | Consejo adversarial de tres modelos frontera para valorar una idea y optimizar la estrategia hacia un objetivo: la sesión (Opus 5.5) lidera y sintetiza, Fable 5.1 y GPT-6.3 Astra (solo lectura) proponen a ciegas, se contrainterrogan y revisan hasta consenso o tope, los tres al nivel del perfil de esfuerzo que eliges (exploratorio = high, estándar = xhigh, crítico = max); informe + transcripción en `docs/council/` |
 | `/tandem:status` | Dónde está un run y cómo se retoma, leyendo `.tandem/` — nunca gasta un turno |
 | `/tandem:doctor` | Diagnóstico del toolchain (codex, login, jq, política de modelos, status line); `--smoke` añade un turno real por modelo único para verificar que los nombres siguen vivos, solo bajo demanda |
 | `/tandem:statusline` | Instala/desinstala la status line (modelo, contexto, coste + puerta Codex en vivo) |
@@ -80,13 +80,13 @@ el observable equivalente es el mensaje de timeout más el slot liberado.
 
 | Rol | Modelo (default) | Effort | Frontera de ejecución |
 | --- | --- | --- | --- |
-| Revisor / consultor | `gpt-6.2-astra` | `xhigh` | `read-only` (fijado, no sobreescribible) |
+| Revisor / consultor | `gpt-6.3-astra` | `xhigh` | `read-only` (fijado, no sobreescribible) |
 | Implementador (default) | Claude Opus 5 | Rol (frontmatter) | Allowlist harness `Read, Edit, Write, Glob, Grep, Bash`; sin MCP/web/Agent anidado |
 | Implementador Opus crítico (`TANDEM_CRITICAL=1`) | Claude Opus 5 (`tandem:implementer-critical`) | `xhigh` (frontmatter; requiere Claude Code ≥ 2.1.111 — el doctor lo verifica) | Idéntica allowlist, cuerpo byte a byte (paridad fijada por test) |
 | Implementador (`TANDEM_IMPLEMENTER=sol`) | `gpt-6.2-sol` | `high` | Sandbox OS `workspace-write` (fijado, no sobreescribible) |
 | Implementador Sol crítico (`TANDEM_CRITICAL=1`) | `gpt-6.2-sol` | `xhigh` | Sandbox OS `workspace-write` |
 | Generador de imágenes | `gpt-6.2-sol` | `high` | `workspace-write` (fijado, no sobreescribible) |
-| Consejo (`/tandem:council`) | Asiento Codex `gpt-6.2-astra` (rol `council`) · asiento Claude `claude-fable-5-1` (`agents/council-fable*.md`, una pareja web/offline por nivel) · líder: la sesión, Opus 5.5 | el nivel del perfil elegido, el mismo para los tres: `high` (exploratorio), `xhigh` (estándar) o `max` (crítico) — Astra por `TANDEM_COUNCIL_EFFORT` que exporta `council.sh astra`; Fable por el frontmatter del agente del perfil; el líder por sesión | Astra `read-only` (fijado); Fable allowlist `Read, Grep, Glob, WebSearch, WebFetch` (modo confidencial: sin web) |
+| Consejo (`/tandem:council`) | Asiento Codex `gpt-6.3-astra` (rol `council`) · asiento Claude `claude-fable-5-1` (`agents/council-fable*.md`, una pareja web/offline por nivel) · líder: la sesión, Opus 5.5 | el nivel del perfil elegido, el mismo para los tres: `high` (exploratorio), `xhigh` (estándar) o `max` (crítico) — Astra por `TANDEM_COUNCIL_EFFORT` que exporta `council.sh astra`; Fable por el frontmatter del agente del perfil; el líder por sesión | Astra `read-only` (fijado); Fable allowlist `Read, Grep, Glob, WebSearch, WebFetch` (modo confidencial: sin web) |
 
 Política forzada en **todos** los turnos Codex (start, resume y asientos de enjambre), con el argv congelado byte a byte por la suite:
 
@@ -147,7 +147,7 @@ La skill empieza siempre con una deliberación dirigida por Fable — si el enja
 
 ## Modo consejo — tres modelos valoran una idea
 
-`/tandem:council` no ataca un plan ni un diff: valora una idea y optimiza el procedimiento con el que alcanzar un objetivo. Es un consejo adversarial de tres modelos frontera de dos familias. La **sesión** (Opus 5.5) lidera: entrevista al usuario, fija un brief, compite con su propia propuesta, modera y sintetiza — pero **no vota**. **Fable 5.1** (subagente Claude persistente, `tandem:council-fable*`) y **GPT-6.2 Astra** (hilo Codex persistente, rol `council`), de solo lectura, proponen a ciegas, se contrainterrogan y revisan la síntesis ronda a ronda hasta consenso o tope (`TANDEM_COUNCIL_ROUNDS`, 4 por defecto). El usuario interviene solo al principio (preguntas, perfil de esfuerzo y aprobación del brief); después el consejo corre solo hasta el final.
+`/tandem:council` no ataca un plan ni un diff: valora una idea y optimiza el procedimiento con el que alcanzar un objetivo. Es un consejo adversarial de tres modelos frontera de dos familias. La **sesión** (Opus 5.5) lidera: entrevista al usuario, fija un brief, compite con su propia propuesta, modera y sintetiza — pero **no vota**. **Fable 5.1** (subagente Claude persistente, `tandem:council-fable*`) y **GPT-6.3 Astra** (hilo Codex persistente, rol `council`), de solo lectura, proponen a ciegas, se contrainterrogan y revisan la síntesis ronda a ronda hasta consenso o tope (`TANDEM_COUNCIL_ROUNDS`, 4 por defecto). El usuario interviene solo al principio (preguntas, perfil de esfuerzo y aprobación del brief); después el consejo corre solo hasta el final.
 
 **Perfiles de esfuerzo.** Un perfil fija UN nivel para los tres asientos (líder, Fable y Astra): `exploratorio` (high) para tantear una idea o una decisión barata de revertir, `estandar` (xhigh) para una decisión relevante pero reversible o que necesita cifras contrastadas, `critico` (max) para una decisión irreversible o cara. Tras la entrevista la skill recomienda uno y **tú lo eliges** entre los viables (`council.sh profile <run-id> <perfil>`); se congela con el brief y no cambia durante el run ni en una recuperación (para otro perfil, un run nuevo). Queda medido, no solo declarado: el esfuerzo de Astra en el `meta.json` de cada turno y el de Fable en su transcript (otro nivel → FAILED), y el del líder en el transcript de la sesión, que `metadatos.md` muestra sin bloquear nunca.
 

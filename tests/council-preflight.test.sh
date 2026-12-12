@@ -29,7 +29,7 @@ pf
 assert_rc 0 "baseline"
 pf_ok_line "TANDEM_COUNCIL_ROUNDS=4"
 pf_ok_line "TANDEM_COUNCIL_INTAKE=ask"
-pf_ok_line "Astra: gpt-6.2-astra is in the catalog of 'codex debug models' (supports: low medium high xhigh max ultra)"
+pf_ok_line "Astra: gpt-6.3-astra is in the catalog of 'codex debug models' (supports: low medium high xhigh max ultra)"
 pf_ok_line "TANDEM_COUNCIL_EFFORT unset"
 pf_ok_line "Fable seats: the six agents pin model=claude-fable-5-1"
 pf_ok_line "no forced subagent model"
@@ -46,7 +46,7 @@ assert_not_contains "$OUT" "descartado"
 # (j) the summary: leader, both seats, rounds, intake, web mode and the bound
 # of EVERY profile, at its own level.
 assert_file_contains "$OUT" "leader expected: claude-opus-5-5 at the chosen profile's level"
-assert_file_contains "$OUT" "Astra: model=gpt-6.2-astra sandbox=read-only (role council; effort = the profile's level)"
+assert_file_contains "$OUT" "Astra: model=gpt-6.3-astra sandbox=read-only (role council; effort = the profile's level)"
 assert_file_contains "$OUT" "Fable: model=claude-fable-5-1 (agents/council-fable*.md: one pair per level)"
 assert_file_contains "$OUT" "rounds=4 · intake=ask"
 assert_file_contains "$OUT" "web mode: web by default"
@@ -99,15 +99,15 @@ for value in max ultra "" low; do
 done
 # A catalog of our own shape, from a file: Astra stops at high → only
 # exploratorio is viable, and the other two say why.
-printf '{"models":[{"slug":"gpt-6.2-astra","supported_reasoning_levels":[{"effort":"low"},{"effort":"high"}]}]}\n' >"$SANDBOX/catalog.json"
+printf '{"models":[{"slug":"gpt-6.3-astra","supported_reasoning_levels":[{"effort":"low"},{"effort":"high"}]}]}\n' >"$SANDBOX/catalog.json"
 pf CODEX_STUB_MODELS_JSON="$SANDBOX/catalog.json"
 assert_rc 0 "a catalog where astra stops at high"
 no_fail
 viable "exploratorio (high)"
-discarded "estandar (xhigh): Astra model 'gpt-6.2-astra' does not support effort 'xhigh' (supported: low high)"
-discarded "critico (max): Astra model 'gpt-6.2-astra' does not support effort 'max' (supported: low high)"
+discarded "estandar (xhigh): Astra model 'gpt-6.3-astra' does not support effort 'xhigh' (supported: low high)"
+discarded "critico (max): Astra model 'gpt-6.3-astra' does not support effort 'max' (supported: low high)"
 # …and when it supports none of the three levels, nothing is left: FAIL.
-printf '{"models":[{"slug":"gpt-6.2-astra","supported_reasoning_levels":[{"effort":"low"}]}]}\n' >"$SANDBOX/catalog-low.json"
+printf '{"models":[{"slug":"gpt-6.3-astra","supported_reasoning_levels":[{"effort":"low"}]}]}\n' >"$SANDBOX/catalog-low.json"
 pf CODEX_STUB_MODELS_JSON="$SANDBOX/catalog-low.json"
 assert_rc 1 "a catalog where astra has no profile level"
 pf_fail_line "no effort profile is viable"
@@ -276,7 +276,7 @@ rm -f "$MINI/shasum" "$MINI/sha256sum"
 run env PATH="$MINI" CODEX_STUB_LOG="$CODEX_STUB_LOG" bash "$COUNCIL" preflight
 assert_rc 1 "no sha256 tool"
 pf_fail_line "neither shasum nor sha256sum is available"
-pf_ok_line "Astra: gpt-6.2-astra is in the catalog"
+pf_ok_line "Astra: gpt-6.3-astra is in the catalog"
 
 # --- several problems: ALL reported in one pass --------------------------------
 pf TANDEM_COUNCIL_ROUNDS=0 TANDEM_COUNCIL_INTAKE=maybe CLAUDE_CODE_EFFORT_LEVEL=low \

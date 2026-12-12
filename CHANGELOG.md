@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.41.0 — 2026-12-12
+
+- **Astra pasa a la generación 6.3.** El asiento adversarial read-only (red-team del plan,
+  code review y `ask`), el asiento Codex del consejo y el juez de ultra → `gpt-6.3-astra`
+  (antes `gpt-6.2-astra`). Sol sigue en `gpt-6.2-sol` y el scout de ultra en `gpt-6-luna`: el
+  catálogo de la CLI no trae un Sol 6.3 ni una Luna posterior.
+
+  Efforts y sandboxes sin cambios: el esfuerzo `persistent` que estrena `gpt-6.3-astra` no lo
+  usa ningún asiento. Los overrides `TANDEM_*_MODEL` siguen ganando, y con
+  `TANDEM_REVIEW_MODEL`, `TANDEM_COUNCIL_MODEL` y `TANDEM_ULTRA_JUDGE_MODEL` a
+  `gpt-6.2-astra` vuelve el default de 0.40.
+- **Hace falta una Codex CLI más reciente.** Verificado el 2026-12-12 con login de cuenta
+  ChatGPT: `gpt-6.3-astra` está en el catálogo de la CLI 0.177.3 y responde; el catálogo de
+  la 0.174.0 no lo trae. No se han probado versiones intermedias, así que sigue sin fijarse
+  un mínimo exacto y el doctor no comprueba la versión de Codex: `doctor --smoke` es la
+  comprobación que lo descubre antes de un run.
+- **Una edición de `scripts/_models.sh`**: ningún otro script cambia de comportamiento. Lo
+  demás es texto que nombraba la generación (la tabla espejo de `codex-swarm.sh`, las
+  descripciones de las skills, la tabla de tiers de `ultra`, el README, ARCHITECTURE y los
+  manifiestos).
+- Tests: los casos de argv y de política pasan al literal nuevo sin tocar ninguna aserción,
+  y el catálogo del stub (`codex debug models`) lista `gpt-6.3-astra`. Los casos del consejo
+  que siembran a mano un run pasado conservan `gpt-6-astra`.
+
 ## 0.40.0 — 2026-11-17
 
 - **Política de modelos Codex 6.2.** Astra y Sol pasan por defecto a la generación 6.2:

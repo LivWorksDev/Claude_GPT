@@ -25,7 +25,7 @@ Where a native ultracode workflow would seat a Claude model, seat Codex instead:
 
 | Seat purpose | Tier | Model (default) | Effort |
 | --- | --- | --- | --- |
-| Frontier judge: arbitration, adversarial verify, final synthesis | `judge` | `gpt-6.2-astra` | `xhigh` |
+| Frontier judge: arbitration, adversarial verify, final synthesis | `judge` | `gpt-6.3-astra` | `xhigh` |
 | Standard analysis: per-dimension review, deep reads, design attempts | `worker` | `gpt-6.2-sol` | `high` |
 | Mechanical sweeps: triage, inventories, pattern hunts | `scout` | `gpt-6-luna` | `high` |
 

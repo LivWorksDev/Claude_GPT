@@ -19,7 +19,7 @@
 #
 # Tier policy (the ultracode mapping — override models/efforts via env; the
 # default models are defined in scripts/_models.sh, this table mirrors them):
-#   judge   gpt-6.2-astra xhigh   seats that would need a frontier judge
+#   judge   gpt-6.3-astra xhigh   seats that would need a frontier judge
 #   worker  gpt-6.2-sol   high    standard analysis / review seats
 #   scout   gpt-6-luna    high    mechanical sweeps and triage
 #

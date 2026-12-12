@@ -27,8 +27,8 @@ check() {
 # Role -> model / effort / sandbox table (scripts/_common.sh:resolve_role; the
 # default models themselves are defined in scripts/_models.sh).
 check implement t-implement gpt-6.2-sol   high         workspace-write
-check review    t-review    gpt-6.2-astra xhigh        read-only
-check ask       t-ask       gpt-6.2-astra xhigh        read-only
+check review    t-review    gpt-6.3-astra xhigh        read-only
+check ask       t-ask       gpt-6.3-astra xhigh        read-only
 check image     t-image     gpt-6.2-sol   high         workspace-write
 
 # Env overrides move model and effort…

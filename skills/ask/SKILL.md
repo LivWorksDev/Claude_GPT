@@ -1,6 +1,6 @@
 ---
 name: ask
-description: Get a grounded second opinion from the Codex consultant (GPT-6.2 Astra by default, via Codex CLI, read-only) on architecture, debugging hypotheses, tradeoffs or research — consultative, never a gate. Follow-ups continue the same thread per topic. Use for "what would Codex say about X", red-teaming a decision, or a debugging second opinion. NOT for reviewing plans or diffs (use tandem:plan / tandem:review).
+description: Get a grounded second opinion from the Codex consultant (GPT-6.3 Astra by default, via Codex CLI, read-only) on architecture, debugging hypotheses, tradeoffs or research — consultative, never a gate. Follow-ups continue the same thread per topic. Use for "what would Codex say about X", red-teaming a decision, or a debugging second opinion. NOT for reviewing plans or diffs (use tandem:plan / tandem:review).
 argument-hint: "[topic-label] [question]"
 ---
 

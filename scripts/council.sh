@@ -4,7 +4,7 @@
 #
 # Three frontier seats of two families weigh an idea and optimise the strategy
 # to reach a goal: the session (Opus 5.5) leads, moderates and synthesises;
-# Fable 5.1 (a persistent Claude subagent, agents/council-fable*.md) and GPT-6.2
+# Fable 5.1 (a persistent Claude subagent, agents/council-fable*.md) and GPT-6.3
 # Astra (a persistent Codex thread, role `council`) propose blind, cross-examine
 # each other and review the synthesis round by round, until consensus or the
 # round cap. Every seat is read-only, and the three run at ONE effort level, the
