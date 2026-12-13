@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.42.0 — 2026-12-13
+
+- **Motor dual en `/tandem:image`: Antigravity (Nano Banana 3) junto a Codex (`gpt-image-2`).**
+  El orquestador puede elegir el mejor motor para cada asset (o respetar la preferencia del
+  usuario / `TANDEM_IMAGE_ENGINE=antigravity|codex`):
+  - **Antigravity (`Nano Banana 3`):** nuevos wrappers `scripts/agy-image-start.sh`,
+    `scripts/agy-image-resume.sh` y `scripts/agy-image-reset.sh` + plantillas
+    `skills/image/prompts/agy-generate.tpl` y `agy-refine.tpl`. Fija por defecto el asiento
+    `image-antigravity` en `scripts/_models.sh` a **`gemini-4-neon-high`** con **`--effort high`**
+    (overrides `TANDEM_IMAGE_AGY_MODEL` / `TANDEM_IMAGE_AGY_EFFORT`), con hilos persistentes
+    en `.tandem/state/image-antigravity/`, guardia de conversación en `resume`, `TANDEM_TURN_EFFORT=low`
+    para nudges, watchdog de proceso y registro de `meta.json` / `usage.json` / `.ok` + heartbeat.
+    Soporta transparencia PNG RGBA nativa sin chroma-key, edición iterativa fiel e imágenes de referencia.
+  - **Codex (`gpt-image-2`):** sin cambios en su contrato ni en sus scripts (`gpt-6.2-sol` effort `high`).
+- **`chroma-strip.sh --check` con fallback puro en Python stdlib:** verifica alfa real en PNG
+  RGBA incluso cuando el Mac no tiene Pillow ni ImageMagick instalados (clave para el gate de
+  transparencia de Nano Banana 3).
+- **`/tandem:doctor`:** informa del estado de ambos motores de imagen (`antigravity` Nano Banana 3
+  con `agy` + `gemini-4-neon-high/high`, y `codex` `gpt-image-2` con backend chroma-key).
+- **Tests:** nuevo `tests/agy-image.test.sh` (ciclo completo start/resume/nudge/mismatch/reset/doctor
+  y verificación PNG RGBA stdlib) + asiento `image-antigravity` en `tests/models-defaults.test.sh`.
+
 ## 0.41.0 — 2026-12-12
 
 - **Astra pasa a la generación 6.3.** El asiento adversarial read-only (red-team del plan,

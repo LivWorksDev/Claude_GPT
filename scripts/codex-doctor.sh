@@ -208,16 +208,21 @@ else
   info "bash \"$SCRIPT_DIR/statusline-install.sh\""
 fi
 
-# image generation (optional — only tandem:image transparency needs a backend;
-# informational, never a FAIL)
+# image generation (optional — dual engine: Antigravity Nano Banana 3 and
+# Codex gpt-image-2; informational, never a FAIL)
 printf '\nimage generation (tandem:image):\n'
-if command -v python3 >/dev/null 2>&1 && python3 -c 'import PIL.Image' >/dev/null 2>&1; then
-  ok "chroma-key backend: python3 + Pillow (graded alpha + despill)"
-elif command -v magick >/dev/null 2>&1 || command -v convert >/dev/null 2>&1; then
-  ok "chroma-key backend: ImageMagick (binary alpha — install Pillow for cleaner sprite edges)"
+if command -v agy >/dev/null 2>&1; then
+  ok "antigravity (Nano Banana 3): agy available (native RGBA transparency, model=${TANDEM_IMAGE_AGY_MODEL:-$(tandem_default_model image-antigravity)} effort=${TANDEM_IMAGE_AGY_EFFORT:-high})"
 else
-  info "no chroma-key backend — transparent backgrounds will report IMAGE_BLOCKED"
-  info "install: pip3 install Pillow   (or: brew install imagemagick)"
+  info "antigravity (Nano Banana 3): agy not in PATH (only Codex gpt-image-2 available)"
+fi
+if command -v python3 >/dev/null 2>&1 && python3 -c 'import PIL.Image' >/dev/null 2>&1; then
+  ok "codex chroma-key backend: python3 + Pillow (graded alpha + despill)"
+elif command -v magick >/dev/null 2>&1 || command -v convert >/dev/null 2>&1; then
+  ok "codex chroma-key backend: ImageMagick (binary alpha — install Pillow for cleaner sprite edges)"
+else
+  info "codex chroma-key backend: none (transparent renders under Codex report IMAGE_BLOCKED; Antigravity uses native RGBA)"
+  info "install for Codex transparency: pip3 install Pillow   (or: brew install imagemagick)"
 fi
 
 # model policy (mirrors _common.sh resolve_role)
@@ -329,7 +334,7 @@ case "$implementer" in
     bad "TANDEM_IMPLEMENTER=$implementer is invalid — expected opus or sol"
     ;;
 esac
-info "image:       model=${TANDEM_IMAGE_MODEL:-$(tandem_default_model image)} effort=${TANDEM_IMAGE_EFFORT:-high} sandbox=workspace-write (pinned)"
+info "image:       model=${TANDEM_IMAGE_MODEL:-$(tandem_default_model image)} effort=${TANDEM_IMAGE_EFFORT:-high} sandbox=workspace-write (pinned) · agy=${TANDEM_IMAGE_AGY_MODEL:-$(tandem_default_model image-antigravity)}/${TANDEM_IMAGE_AGY_EFFORT:-high} (Nano Banana 3)"
 case "${TANDEM_WEB_SEARCH+set}" in
   set)
     case "$TANDEM_WEB_SEARCH" in

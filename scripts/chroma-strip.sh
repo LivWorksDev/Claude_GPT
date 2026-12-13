@@ -55,17 +55,97 @@ PY
     exit $?
   fi
   IM="$(im_bin)"
-  [ -n "$IM" ] || die "no backend to check with — install Pillow (pip3 install Pillow) or ImageMagick (brew install imagemagick)" 3
-  if [ "$IM" = "magick" ]; then INFO="$(magick identify -format '%[channels] %[opaque]' "$2" 2>/dev/null)"
-  else INFO="$(identify -format '%[channels] %[opaque]' "$2" 2>/dev/null)"; fi
-  case "$INFO" in
-    *[Aa]lpha*[Ff]alse* | *rgba*[Ff]alse* | *srgba*[Ff]alse*)
-      printf 'chroma-strip --check: ok — %s (%s)\n' "$2" "$INFO" ;;
-    *)
-      printf 'chroma-strip --check: FAIL — no usable alpha in %s (%s)\n' "$2" "$INFO"
-      exit 2 ;;
-  esac
-  exit 0
+  if [ -n "$IM" ]; then
+    if [ "$IM" = "magick" ]; then INFO="$(magick identify -format '%[channels] %[opaque]' "$2" 2>/dev/null)"
+    else INFO="$(identify -format '%[channels] %[opaque]' "$2" 2>/dev/null)"; fi
+    case "$INFO" in
+      *[Aa]lpha*[Ff]alse* | *rgba*[Ff]alse* | *srgba*[Ff]alse*)
+        printf 'chroma-strip --check: ok — %s (%s)\n' "$2" "$INFO" ;;
+      *)
+        printf 'chroma-strip --check: FAIL — no usable alpha in %s (%s)\n' "$2" "$INFO"
+        exit 2 ;;
+    esac
+    exit 0
+  fi
+  if command -v python3 >/dev/null 2>&1; then
+    CS_IN="$2" python3 - <<'PY'
+import os, struct, sys, zlib
+
+path = os.environ["CS_IN"]
+data = open(path, "rb").read()
+if data[:8] != b"\x89PNG\r\n\x1a\n":
+    print(f"chroma-strip --check: FAIL — {path} is not a PNG (no alpha channel verified)")
+    sys.exit(2)
+pos = 8
+w = h = bd = ct = interlace = None
+idat = bytearray()
+has_trns = False
+while pos + 8 <= len(data):
+    length, ctype = struct.unpack(">I4s", data[pos:pos + 8])
+    cdata = data[pos + 8:pos + 8 + length]
+    if ctype == b"IHDR":
+        w, h, bd, ct, _, _, interlace = struct.unpack(">IIBBBBB", cdata)
+    elif ctype == b"IDAT":
+        idat.extend(cdata)
+    elif ctype == b"tRNS":
+        has_trns = True
+    pos += 12 + length
+if ct not in (4, 6):
+    if has_trns:
+        print(f"chroma-strip --check: ok — {w}x{h}, PNG tRNS transparency chunk present (stdlib)")
+        sys.exit(0)
+    print(f"chroma-strip --check: FAIL — {path} has no alpha channel (PNG color_type={ct})")
+    sys.exit(2)
+if bd != 8 or interlace != 0:
+    print(f"chroma-strip --check: ok — {w}x{h}, PNG alpha color_type={ct} (stdlib header)")
+    sys.exit(0)
+raw = zlib.decompress(bytes(idat))
+bpp = 4 if ct == 6 else 2
+stride = w * bpp
+prev = bytearray(stride)
+lo, hi = 255, 0
+zero = 0
+for y in range(h):
+    base = y * (stride + 1)
+    ftype = raw[base]
+    row = bytearray(raw[base + 1:base + 1 + stride])
+    if ftype == 1:
+        for i in range(bpp, stride):
+            row[i] = (row[i] + row[i - bpp]) & 0xFF
+    elif ftype == 2:
+        for i in range(stride):
+            row[i] = (row[i] + prev[i]) & 0xFF
+    elif ftype == 3:
+        for i in range(stride):
+            a = row[i - bpp] if i >= bpp else 0
+            row[i] = (row[i] + ((a + prev[i]) >> 1)) & 0xFF
+    elif ftype == 4:
+        for i in range(stride):
+            a = row[i - bpp] if i >= bpp else 0
+            b = prev[i]
+            c = prev[i - bpp] if i >= bpp else 0
+            p = a + b - c
+            pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+            pr = a if (pa <= pb and pa <= pc) else (b if pb <= pc else c)
+            row[i] = (row[i] + pr) & 0xFF
+    prev = row
+    for x in range(bpp - 1, stride, bpp):
+        av = row[x]
+        if av == 0:
+            zero += 1
+        if av < lo:
+            lo = av
+        if av > hi:
+            hi = av
+if lo == 255:
+    print(f"chroma-strip --check: FAIL — alpha channel present but fully opaque")
+    sys.exit(2)
+n = w * h
+print(f"chroma-strip --check: ok — {w}x{h}, {zero * 100 // max(n, 1)}% fully transparent, alpha range {lo}-{hi} (stdlib)")
+PY
+    exit $?
+  fi
+  die "no backend to check with — install Pillow (pip3 install Pillow), ImageMagick (brew install imagemagick) or python3" 3
 fi
 
 # --- strip mode -------------------------------------------------------------

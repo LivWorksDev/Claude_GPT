@@ -187,7 +187,7 @@ No se registra en el plugin todavía para no arrancar un proceso codex en cada s
 | Feature normal | `tandem:run` con defaults (Opus 5 implementa; Codex revisa) |
 | Rollback al transporte anterior | `TANDEM_IMPLEMENTER=sol tandem:run` (Sol `high` implementa) |
 | Auth, migraciones, pagos, multi-tenancy, concurrencia | `tandem:run` con `TANDEM_CRITICAL=1`, review nunca omitida; el effort sube a xhigh bajo `sol` Y bajo opus (`tandem:implementer-critical`, Claude Code ≥ 2.1.111; los overrides de effort tienen precedencia — el doctor muestra el efectivo) |
-| Assets de imagen (iconos, sprites, mockups) | `tandem:image` — fuera del pipeline plan→review; gate visual de Fable + auditoría de escrituras |
+| Assets de imagen (iconos, sprites, mockups) | `tandem:image` — motor dual: Antigravity (Nano Banana 3 · `gemini-4-neon-high` `high`, RGBA nativo) o Codex (`gpt-image-2` · Sol `high`); fuera del pipeline plan→review; gate visual de Fable + auditoría de escrituras |
 | Destructivo o regulado | Lo anterior + aprobación humana adicional antes de cada fase |
 
 ## Consejo (`/tandem:council`)

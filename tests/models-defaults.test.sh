@@ -41,6 +41,7 @@ check_seat() {
 check_seat review gpt-6.3-astra
 check_seat implement gpt-6.2-sol
 check_seat image gpt-6.2-sol
+check_seat image-antigravity gemini-4-neon-high
 check_seat council gpt-6.3-astra
 check_seat ultra-judge gpt-6.3-astra
 check_seat ultra-worker gpt-6.2-sol
